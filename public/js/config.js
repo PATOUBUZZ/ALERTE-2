@@ -12,7 +12,7 @@ export const CONFIG = {
   VAPID_PUBLIC_KEY: "BO2s609SDH2WXoIpoQJn19JvJKKpgrhiGHhj5lXEZnRYgVcwwi14RxeGAurilGuVd6GOGGX_BpoqLqFYEYq6a_o",
 
   // Nom du bot créé avec @BotFather (sans @)
-  TELEGRAM_BOT_USERNAME: "MonAlerteBot",
+  TELEGRAM_BOT_USERNAME: "MarketBOSSM_bot",
 
-  APP_NAME: "Market Alerts",
+  APP_NAME: "MarketBOSSM_bot",
 };

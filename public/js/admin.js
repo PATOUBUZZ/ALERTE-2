@@ -247,7 +247,8 @@ async function renderSymbols(el) {
     <div class="card"><div class="table-wrap"><table id="sym-table">
       <tr><th>Symbole</th><th>Nom</th><th>Marché</th><th>Décimales</th><th>Actif</th></tr>
       ${symbols.map((s) => `<tr data-id="${s.id}"><td class="num">${esc(s.symbol)}</td><td>${esc(s.display_name)}</td>
-        <td>${s.market}</td><td class="num">${s.price_decimals}</td>
+        <td>${s.market}</td><td><input class="dec-input" type="number" min="0" max="10" value="${s.price_decimals}"
+          style="width:4.5rem" title="Décimales affichées (or : 2, Forex : 5, JPY : 3)"></td>
         <td><label class="switch"><input type="checkbox" ${s.is_active ? "checked" : ""}><span></span></label></td></tr>`).join("")}
     </table></div></div>`;
 
@@ -268,8 +269,12 @@ async function renderSymbols(el) {
 
   el.querySelector("#sym-table").addEventListener("change", async (e) => {
     const id = e.target.closest("tr")?.dataset.id;
+    // Case "Actif" ou nombre de décimales (affichage des prix dans les alertes)
+    const body = e.target.classList.contains("dec-input")
+      ? { price_decimals: Number(e.target.value) }
+      : { is_active: e.target.checked };
     try {
-      await patch(`/admin/symbols/${id}`, { is_active: e.target.checked });
+      await patch(`/admin/symbols/${id}`, body);
       toast("Symbole mis à jour", "ok");
     } catch (err) { toast(err.message, "err"); }
   });

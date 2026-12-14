@@ -23,7 +23,7 @@ export async function renderHistory(container) {
         return `<div class="list-item">
           <div class="main">
             <div class="title">${esc(s.title)}</div>
-            <div class="sub">${esc(s.message)}${sl != null ? `<br>SL <span class="mono">${num(sl)}</span> · TP <span class="mono">${num(tp)}</span>` : ""}</div>
+            <div class="sub">${esc(s.message)}${sl != null ? `<br>Entrée ≈ <span class="mono">${num(s.price)}</span> · SL <span class="mono">${num(sl)}</span> · TP <span class="mono">${num(tp)}</span>` : ""}</div>
             <small>${fmtDate(s.created_at)} · ${SOURCE_LABEL[s.source] || s.source}${s.timeframe ? " · " + esc(s.timeframe) : ""}</small>
           </div>
           <span class="badge ${dir}">${s.direction === "buy" ? "ACHAT" : s.direction === "sell" ? "VENTE" : "INFO"}</span>
