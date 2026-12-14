@@ -9,7 +9,7 @@ export const CONFIG = {
   GOOGLE_CLIENT_ID: "xxxxxxxx.apps.googleusercontent.com",
 
   // npx web-push generate-vapid-keys  →  "Public Key"
-  VAPID_PUBLIC_KEY: "VOTRE_CLE_VAPID_PUBLIQUE",
+  VAPID_PUBLIC_KEY: "BO2s609SDH2WXoIpoQJn19JvJKKpgrhiGHhj5lXEZnRYgVcwwi14RxeGAurilGuVd6GOGGX_BpoqLqFYEYq6a_o",
 
   // Nom du bot créé avec @BotFather (sans @)
   TELEGRAM_BOT_USERNAME: "MonAlerteBot",
