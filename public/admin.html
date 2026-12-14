@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Market Alerts — Administration</title>
+  <meta name="theme-color" content="#0b0f17">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app" hidden>
+    <header class="topbar">
+      <div class="brand"><span class="dot" style="background:var(--warn);box-shadow:0 0 10px var(--warn)"></span> Administration</div>
+      <div class="row">
+        <a class="btn btn-sm" href="app.html">Mon espace</a>
+        <small id="who"></small>
+        <button id="logout" class="btn btn-sm" type="button">Déconnexion</button>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button data-tab="tableau">📊 Tableau de bord</button>
+      <button data-tab="utilisateurs">👥 Utilisateurs</button>
+      <button data-tab="strategies">📈 Stratégies</button>
+      <button data-tab="symboles">💱 Symboles</button>
+      <button data-tab="backtests">🧪 Backtests</button>
+      <button data-tab="signaux">⚡ Signaux</button>
+      <button data-tab="journal">📜 Journal</button>
+    </nav>
+
+    <main class="container">
+      <section data-panel="tableau"></section>
+      <section data-panel="utilisateurs" hidden></section>
+      <section data-panel="strategies" hidden></section>
+      <section data-panel="symboles" hidden></section>
+      <section data-panel="backtests" hidden></section>
+      <section data-panel="signaux" hidden></section>
+      <section data-panel="journal" hidden></section>
+    </main>
+  </div>
+
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>
