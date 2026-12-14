@@ -4,7 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Market Alerts — Administration</title>
-  <meta name="theme-color" content="#0b0f17">
+  <meta name="theme-color" content="#0a1a33">
+  <!-- Applique le thème mémorisé AVANT l'affichage (évite un flash de couleur) -->
+  <script>try{if(localStorage.getItem("ma_theme")==="classique")document.documentElement.dataset.theme="classique"}catch(e){}</script>
   <meta name="robots" content="noindex">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="css/style.css">
@@ -14,9 +16,10 @@
     <header class="topbar">
       <div class="brand"><span class="dot" style="background:var(--warn);box-shadow:0 0 10px var(--warn)"></span> Administration</div>
       <div class="row">
-        <a class="btn btn-sm" href="app.html">Mon espace</a>
+        <button id="theme-btn" class="btn btn-sm theme-btn" type="button"></button>
+        <a class="btn btn-sm" href="app.html" title="Mon espace">👤 <span class="label">Mon espace</span></a>
         <small id="who"></small>
-        <button id="logout" class="btn btn-sm" type="button">Déconnexion</button>
+        <button id="logout" class="btn btn-sm" type="button" title="Déconnexion">⏻ <span class="label">Déconnexion</span></button>
       </div>
     </header>
 
@@ -28,6 +31,7 @@
       <button data-tab="backtests">🧪 Backtests</button>
       <button data-tab="signaux">⚡ Signaux</button>
       <button data-tab="journal">📜 Journal</button>
+      <button data-tab="notifications">📣 Notifications</button>
     </nav>
 
     <main class="container">
@@ -38,6 +42,7 @@
       <section data-panel="backtests" hidden></section>
       <section data-panel="signaux" hidden></section>
       <section data-panel="journal" hidden></section>
+      <section data-panel="notifications" hidden></section>
     </main>
   </div>
 

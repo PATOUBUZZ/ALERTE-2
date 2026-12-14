@@ -1,7 +1,8 @@
 /* =====================================================================
    notifications.js — Réglage des canaux qui atteignent le téléphone.
 
-   Telegram  : liaison par code → le bot enregistre le chat_id
+   Telegram  : liaison en 1 clic (lien /start) OU saisie du Chat ID
+               confirmée par un code envoyé par le bot
    Webhook   : URL au choix (ntfy.sh, Discord, n8n…) appelée par le moteur
    Web Push  : abonnement du navigateur via le service worker (sw.js)
 
@@ -45,6 +46,25 @@ async function subscribePush() {
 }
 
 // ---------------------------------------------------------------------
+// Liaison Telegram par Chat ID : état de la vérification
+// ---------------------------------------------------------------------
+function tgVerifyBlock(profile) {
+  const st = profile.telegram_verify_status;
+  if (!st) return "";
+  const status = {
+    pending: '<span class="badge warn">Envoi du code en cours…</span> <small class="muted">(le moteur doit être démarré)</small>',
+    sent: '<span class="badge ok">Code envoyé sur Telegram</span>',
+    error: `<span class="badge err">Échec</span> <small>${esc(profile.telegram_verify_error || "")}</small>`,
+  }[st] || "";
+  return `<div style="margin-top:.6rem">${status}
+    <form id="tg-code-form" class="row" style="margin-top:.5rem">
+      <input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="Code à 6 chiffres"
+             style="flex:1;min-width:140px" required>
+      <button class="btn btn-primary" type="submit">Confirmer</button>
+    </form></div>`;
+}
+
+// ---------------------------------------------------------------------
 // Rendu
 // ---------------------------------------------------------------------
 export async function renderNotifications(container) {
@@ -66,6 +86,22 @@ export async function renderNotifications(container) {
         <button class="btn" id="tg-link">${tgLinked ? "Relier un autre compte" : "Lier Telegram"}</button>
         ${tgLinked ? '<button class="btn btn-danger" id="tg-unlink">Délier</button>' : ""}
       </div>
+      ${tgLinked && profile.telegram_chat_hint ? `<p class="muted" style="margin-bottom:0">Chat ID lié : <code>${esc(profile.telegram_chat_hint)}</code></p>` : ""}
+
+      <details id="tg-manual" style="margin-top:.75rem" ${profile.telegram_verify_status ? "open" : ""}>
+        <summary class="muted" style="cursor:pointer">Ou saisir mon Chat ID manuellement</summary>
+        <ol class="muted" style="padding-left:1.2rem">
+          <li>Ouvre le bot <b>@${esc(CONFIG.TELEGRAM_BOT_USERNAME)}</b>, appuie sur « Démarrer » puis envoie <code>/id</code>.</li>
+          <li>Colle ici le nombre affiché : le bot t'envoie un code à 6 chiffres (≈ 20 s).</li>
+          <li>Recopie ce code pour confirmer que ce chat t'appartient.</li>
+        </ol>
+        <form id="tg-chat-form" class="row">
+          <input name="chat_id" inputmode="numeric" pattern="[0-9]{5,15}" placeholder="Chat ID (ex. 123456789)"
+                 value="${esc(profile.telegram_verify_chat || "")}" style="flex:1;min-width:160px" required>
+          <button class="btn" type="submit">Recevoir le code</button>
+        </form>
+        ${tgVerifyBlock(profile)}
+      </details>
     </div>
 
     <div class="card">
@@ -133,6 +169,28 @@ export async function renderNotifications(container) {
     await save({ telegram_unlink: true }, "Telegram délié");
     await rerender();
   }));
+
+  // Liaison manuelle : 1) demande du code  2) confirmation
+  container.querySelector("#tg-chat-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const chat_id = new FormData(e.target).get("chat_id").trim();
+    withBusy(e.submitter, async () => {
+      await post("/telegram/verify", { chat_id });
+      toast("Code demandé : regarde Telegram dans quelques secondes.", "ok");
+      await rerender();
+      // Rafraîchit l'état (envoyé / échec) sans recharger la page
+      setTimeout(() => { if (container.isConnected && !container.hidden) rerender(); }, 25000);
+    });
+  });
+  container.querySelector("#tg-code-form")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const code = new FormData(e.target).get("code").trim();
+    withBusy(e.submitter, async () => {
+      await post("/telegram/confirm", { code });
+      toast("Telegram lié ✅", "ok");
+      await rerender();
+    });
+  });
 
   // --- Webhook --------------------------------------------------------
   container.querySelector("#wh-form").addEventListener("submit", (e) => {

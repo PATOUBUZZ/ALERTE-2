@@ -38,6 +38,9 @@ const ROUTES = [
   ["/api/admin/log", "admin/log.js"], ["/api/engine/version", "engine/version.js"],
   ["/api/engine/heartbeat", "engine/heartbeat.js"],
   ["/api/admin/backtests", "admin/backtests/index.js"], ["/api/admin/backtests/:id", "admin/backtests/[id].js"],
+  ["/api/telegram/verify", "telegram/verify.js"], ["/api/telegram/confirm", "telegram/confirm.js"],
+  ["/api/messages", "messages/index.js"], ["/api/messages/read", "messages/read.js"],
+  ["/api/admin/broadcasts", "admin/broadcasts/index.js"],
 ];
 const FN = new URL("../functions/api/", import.meta.url);
 const rootMw = await import(new URL("_middleware.js", FN));
@@ -121,6 +124,7 @@ before(async () => {
   end $$;`);
   await pool.query(readFileSync(new URL("../../database/migrations/004_backtests.sql", import.meta.url), "utf8"));
   await pool.query(readFileSync(new URL("../../database/migrations/005_backtests_long.sql", import.meta.url), "utf8"));
+  await pool.query(readFileSync(new URL("../../database/migrations/006_notifications_theme.sql", import.meta.url), "utf8"));
   resetJwksCache();
   env = {
     __sql: { query: async (t, p = []) => (await pool.query(t, p)).rows },
@@ -346,6 +350,88 @@ test("plusieurs administrateurs (ADMIN_EMAILS et console)", async () => {
   // un admin peut en rétrograder un autre depuis la console, mais pas lui-même
   assert.equal((await call(env, "PATCH", `/api/admin/users/${third.body.profile.id}`, { cookie: cookieOf(second), body: { role: "user" } })).status, 200);
   assert.equal((await call(env, "PATCH", `/api/admin/users/${second.body.profile.id}`, { cookie: cookieOf(second), body: { role: "user" } })).status, 400);
+});
+
+test("thème : mémorisé dans le profil, valeurs contrôlées", async () => {
+  const c = env.userCookie;
+  assert.equal((await call(env, "GET", "/api/me", { cookie: c })).body.profile.theme, "bleu-vert");   // défaut
+  assert.equal((await call(env, "PATCH", "/api/settings", { cookie: c, body: { theme: "rose" } })).status, 400);
+  const r = await call(env, "PATCH", "/api/settings", { cookie: c, body: { theme: "classique" } });
+  assert.equal(r.body.profile.theme, "classique");
+  assert.equal((await call(env, "GET", "/api/me", { cookie: c })).body.profile.theme, "classique");
+});
+
+test("Telegram par Chat ID : code obligatoire, essais limités, un chat = un compte", async () => {
+  const c = env.userCookie;
+  assert.equal((await call(env, "POST", "/api/telegram/verify", { cookie: c, body: { chat_id: "abc" } })).status, 400);
+  assert.equal((await call(env, "POST", "/api/telegram/confirm", { cookie: c, body: { code: "000000" } })).status, 400); // rien en cours
+
+  const v = await call(env, "POST", "/api/telegram/verify", { cookie: c, body: { chat_id: "987654321" } });
+  assert.equal(v.status, 200);
+  assert.equal(v.body.profile.telegram_verify_status, "pending");
+  assert.equal(v.body.profile.telegram_linked, false);                 // pas lié tant que non confirmé
+  assert.equal("telegram_verify_code" in v.body.profile, false);       // le code n'est jamais renvoyé
+  assert.equal((await call(env, "POST", "/api/telegram/verify", { cookie: c, body: { chat_id: "987654321" } })).status, 429);
+
+  // un autre compte possède déjà ce chat : il le perdra à la confirmation
+  await pool.query("update profiles set telegram_chat_id = 987654321 where email = 'boss@gmail.com'");
+  const { rows: [{ telegram_verify_code: code }] } = await pool.query("select telegram_verify_code from profiles where id = $1", [env.userId]);
+  assert.match(code, /^\d{6}$/);
+  const wrong = code === "000000" ? "111111" : "000000";
+  assert.equal((await call(env, "POST", "/api/telegram/confirm", { cookie: c, body: { code: wrong } })).status, 400);
+  const ok = await call(env, "POST", "/api/telegram/confirm", { cookie: c, body: { code } });
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.profile.telegram_linked, true);
+  assert.equal(ok.body.profile.telegram_chat_hint, "••••4321");
+  assert.equal(ok.body.profile.telegram_verify_status, null);
+  const { rows } = await pool.query("select email from profiles where telegram_chat_id = 987654321");
+  assert.deepEqual(rows.map((r) => r.email), ["client@gmail.com"]);
+
+  // 5 essais maximum
+  await pool.query("update profiles set telegram_verify_status = null where id = $1", [env.userId]);
+  await call(env, "POST", "/api/telegram/verify", { cookie: c, body: { chat_id: "1234567" } });
+  await pool.query("update profiles set telegram_verify_attempts = 5 where id = $1", [env.userId]);
+  const { rows: [{ telegram_verify_code: c2 }] } = await pool.query("select telegram_verify_code from profiles where id = $1", [env.userId]);
+  assert.equal((await call(env, "POST", "/api/telegram/confirm", { cookie: c, body: { code: c2 } })).status, 429);
+});
+
+test("notifications manuelles de l'admin et messagerie", async () => {
+  const a = env.adminCookie;
+  const c = env.userCookie;
+  // réservé aux administrateurs
+  assert.equal((await call(env, "POST", "/api/admin/broadcasts", { cookie: c, body: {} })).status, 403);
+  assert.equal((await call(env, "POST", "/api/admin/broadcasts", { cookie: a,
+    body: { title: "x", message: "y", target: "user" } })).status, 400);                    // user_id manquant
+  assert.equal((await call(env, "POST", "/api/admin/broadcasts", { cookie: a,
+    body: { title: "x".repeat(81), message: "y", target: "all" } })).status, 400);           // titre trop long
+
+  const v0 = kv.get("config_version");
+  const one = await call(env, "POST", "/api/admin/broadcasts", { cookie: a, body: {
+    title: "Bonjour", message: "Message perso", target: "user", user_id: env.userId,
+    channels: { telegram: true, webpush: false } } });
+  assert.equal(one.status, 201);
+  assert.equal(one.body.recipients, 1);
+  assert.notEqual(kv.get("config_version"), v0);                                           // le moteur est prévenu
+
+  const { rows: [{ n: active }] } = await pool.query("select count(*)::int as n from profiles where is_active");
+  const all = await call(env, "POST", "/api/admin/broadcasts", { cookie: a, body: {
+    title: "Maintenance", message: "Ce soir 22 h", target: "all", channels: {} } });
+  assert.equal(all.body.recipients, active);
+
+  const { body: hist } = await call(env, "GET", "/api/admin/broadcasts", { cookie: a });
+  assert.equal(hist.broadcasts[0].status, "sent");          // aucun canal externe : terminé tout de suite
+  assert.equal(hist.broadcasts[1].status, "pending");       // Telegram : en attente du moteur
+  assert.deepEqual(hist.broadcasts[1].channels, { telegram: true, webpush: false, webhook: false });
+
+  const inbox = await call(env, "GET", "/api/messages", { cookie: c });
+  assert.equal(inbox.body.unread, 2);
+  assert.equal(inbox.body.messages[0].title, "Maintenance");
+  await call(env, "POST", "/api/messages/read", { cookie: c, body: { ids: [inbox.body.messages[0].id] } });
+  assert.equal((await call(env, "GET", "/api/messages", { cookie: c })).body.unread, 1);
+  await call(env, "POST", "/api/messages/read", { cookie: c, body: { all: true } });
+  assert.equal((await call(env, "GET", "/api/messages", { cookie: c })).body.unread, 0);
+  // l'admin ne voit pas les messages d'un autre comme les siens : il n'a reçu que « Maintenance »
+  assert.equal((await call(env, "GET", "/api/messages", { cookie: a })).body.messages.length, 1);
 });
 
 test("déconnexion", async () => {

@@ -10,6 +10,9 @@ import { renderStrategies } from "./strategies.js";
 import { renderNotifications } from "./notifications.js";
 import { renderApiKey } from "./apiKey.js";
 import { renderHistory } from "./history.js";
+import { renderMessages, refreshBell } from "./messages.js";
+import { mountThemeButton, syncFromProfile } from "./theme.js";
+import { patch } from "./api.js";
 import { esc, setupTabs, toast } from "./ui.js";
 
 const RENDERERS = {
@@ -18,6 +21,7 @@ const RENDERERS = {
   cle: renderApiKey,
   historique: (el) => renderHistory(el),
   notifications: (el) => renderNotifications(el),
+  messages: (el) => renderMessages(el),
 };
 
 async function main() {
@@ -28,6 +32,16 @@ async function main() {
   document.getElementById("logout").addEventListener("click", signOut);
   if (profile.role === "admin") document.getElementById("admin-link").hidden = false;
   document.getElementById("app").hidden = false;
+
+  // Thème : celui du profil (choisi sur un autre appareil) puis bouton de bascule
+  syncFromProfile(profile);
+  mountThemeButton(document.getElementById("theme-btn"), (theme) => patch("/settings", { theme }));
+
+  // Cloche : ouvre l'onglet Messages ; compteur rafraîchi toutes les 2 min
+  document.getElementById("bell").addEventListener("click", () =>
+    document.querySelector('.tabs [data-tab="messages"]').click());
+  refreshBell();
+  setInterval(() => { if (!document.hidden) refreshBell(); }, 120000);
 
   // Service worker enregistré dès l'ouverture (affichage des notifications push)
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

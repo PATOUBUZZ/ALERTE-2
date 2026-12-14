@@ -2,7 +2,7 @@
    admin.js — Console d'administration (admin.html).
 
    Onglets : Tableau de bord · Utilisateurs · Stratégies · Symboles ·
-             Signaux · Journal des envois
+             Backtests · Signaux · Journal des envois · Notifications manuelles
    Toutes les opérations passent par /api/admin/* : l'API vérifie à
    chaque appel que le compte connecté a le rôle 'admin'.
    ===================================================================== */
@@ -12,11 +12,14 @@ import { requireAdmin } from "./guard.js";
 import { del, get, patch, post } from "./api.js";
 import { esc, fmtDate, setupTabs, toast, withBusy, KEY_STATUS } from "./ui.js";
 import { renderBacktests } from "./backtests.js";
+import { renderBroadcasts } from "./adminBroadcasts.js";
+import { mountThemeButton, syncFromProfile } from "./theme.js";
 import { DEFAULT_PARAMS } from "./strategyDefaults.js";
 
 const TIMEFRAMES = ["1min", "5min", "15min", "30min", "1h", "4h", "1day"];
 
 let ME = null;
+let PRESELECT_USER = null; // utilisateur choisi via le bouton ✉️ de l'onglet Utilisateurs
 
 // ---------------------------------------------------------------------
 // Tableau de bord
@@ -67,7 +70,7 @@ async function renderUsers(el) {
         Sans cet accès, il ne peut que créer des alertes de prix.</p>
       <div class="table-wrap"><table id="u-table">
         <tr><th>Utilisateur</th><th>Actif</th><th>Stratégies</th><th>Jusqu'au</th><th>Max alertes</th>
-            <th>Rôle</th><th>Clé</th><th>Alertes</th><th>Canaux</th></tr>
+            <th>Rôle</th><th>Clé</th><th>Alertes</th><th>Canaux</th><th></th></tr>
         ${users.map((u) => {
           const [kl, kc] = u.key_status ? KEY_STATUS[u.key_status] : ["Aucune", ""];
           const until = u.strategy_access_until ? u.strategy_access_until.slice(0, 10) : "";
@@ -84,6 +87,7 @@ async function renderUsers(el) {
             <td><span class="badge ${kc}">${kl}</span><br><small>${u.credits_used_today ?? 0}/${u.daily_limit ?? "—"}</small></td>
             <td class="num">${u.alerts_active}/${u.alerts_total}</td>
             <td>${u.telegram_linked ? "📨" : ""}${u.push_devices ? ` 📱${u.push_devices}` : ""}${u.notify_webhook ? " 🔗" : ""}</td>
+            <td><button class="btn btn-sm" type="button" data-msg title="Envoyer un message à cet utilisateur">✉️</button></td>
           </tr>`;
         }).join("")}
       </table></div>
@@ -93,6 +97,12 @@ async function renderUsers(el) {
     const term = e.target.value.toLowerCase();
     el.querySelectorAll("tr[data-id]").forEach((tr) => { tr.hidden = !tr.dataset.email.includes(term); });
   });
+
+  // ✉️ : ouvre l'onglet Notifications avec cet utilisateur déjà choisi
+  el.querySelectorAll("[data-msg]").forEach((btn) => btn.addEventListener("click", () => {
+    PRESELECT_USER = btn.closest("tr").dataset.id;
+    document.querySelector('.tabs [data-tab="notifications"]').click();
+  }));
 
   // Chaque modification est enregistrée immédiatement
   el.querySelector("#u-table").addEventListener("change", async (e) => {
@@ -292,6 +302,7 @@ async function renderLog(el) {
 const RENDERERS = {
   tableau: renderDashboard, utilisateurs: renderUsers, strategies: renderStrategies,
   symboles: renderSymbols, backtests: renderBacktests, signaux: renderSignals, journal: renderLog,
+  notifications: (el) => { const id = PRESELECT_USER; PRESELECT_USER = null; return renderBroadcasts(el, id); },
 };
 
 async function main() {
@@ -300,6 +311,8 @@ async function main() {
   document.getElementById("who").textContent = ME.email;
   document.getElementById("logout").addEventListener("click", signOut);
   document.getElementById("app").hidden = false;
+  syncFromProfile(ME);
+  mountThemeButton(document.getElementById("theme-btn"), (theme) => patch("/settings", { theme }));
 
   setupTabs(document.querySelector(".tabs"), async (name) => {
     const panel = document.querySelector(`[data-panel="${name}"]`);

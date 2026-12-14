@@ -34,7 +34,7 @@ export async function renderApiKey(container, profile) {
           <div class="stat"><small>Limite par minute</small><b>${key.minute_limit}</b></div>
         </div>
         <div style="height:6px;background:var(--border);border-radius:9px;margin:.75rem 0">
-          <div style="width:${pct}%;height:100%;background:${pct > 85 ? "var(--sell)" : "var(--accent)"};border-radius:9px"></div>
+          <div style="width:${pct}%;height:100%;background:${pct > 85 ? "var(--sell)" : "var(--buy)"};border-radius:9px"></div>
         </div>
         ${key.status_message ? `<p class="muted">ℹ️ ${esc(key.status_message)}</p>` : ""}
         <small>Dernière vérification : ${fmtDate(key.last_checked_at)}</small>` : ""}

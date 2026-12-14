@@ -2,7 +2,41 @@
    style.css — Thème sombre "terminal de trading", pensé mobile d'abord.
    ===================================================================== */
 
+/* ---------------------------------------------------------------------
+   THÈMES
+   • "bleu-vert" (par défaut) : le BLEU structure l'interface (fond, en-tête,
+     cartes) ; le VERT signale l'action (boutons, onglet actif, liens,
+     éléments activés, signaux positifs).
+   • "classique" : l'ancien thème sombre noir/blanc, à l'identique.
+   Le thème est choisi via l'attribut <html data-theme="..."> posé par
+   js/theme.js (mémorisé dans le navigateur et dans le profil).
+   --accent       : fond des boutons principaux (texte blanc lisible dessus)
+   --accent-text  : couleur des liens / textes actifs (lisible sur le fond)
+   --------------------------------------------------------------------- */
 :root {
+  --bg: #0a1a33;          /* bleu nuit : fond général        */
+  --panel: #10284a;       /* bleu : cartes                    */
+  --panel-2: #173764;     /* bleu clair : blocs internes      */
+  --border: #27507f;
+  --text: #edf4ff;
+  --muted: #a3bad8;
+  --accent: #15803d;      /* vert : boutons d'action (contraste 5:1 avec le blanc) */
+  --accent-text: #4ade80; /* vert vif : liens, onglet actif, focus */
+  --topbar-bg: rgba(8, 23, 46, .94);
+  --login-glow: #12396b;
+  --tab-active-bg: rgba(34, 197, 94, .16);
+  --tab-active-text: #4ade80;
+  --buy: #22c55e;
+  --sell: #ef4444;
+  --warn: #f5a623;
+  --radius: 12px;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+}
+
+/* Thème "classique" = couleurs d'origine, inchangées */
+:root[data-theme="classique"] {
   --bg: #0b0f17;
   --panel: #121826;
   --panel-2: #182033;
@@ -10,17 +44,19 @@
   --text: #e6ebf5;
   --muted: #8a96ad;
   --accent: #3d8bfd;
+  --accent-text: #3d8bfd;
+  --topbar-bg: rgba(11, 15, 23, .92);
+  --login-glow: #13203a;
+  --tab-active-bg: var(--panel-2);
+  --tab-active-text: var(--text);
   --buy: #16c784;
   --sell: #ea3943;
   --warn: #f5a623;
-  --radius: 12px;
-  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 var(--sans); }
-a { color: var(--accent); }
+a { color: var(--accent-text); }
 h1, h2, h3 { margin: 0 0 .6rem; line-height: 1.25; }
 h1 { font-size: 1.35rem; }
 h2 { font-size: 1.1rem; }
@@ -33,7 +69,7 @@ code, .mono { font-family: var(--mono); }
 .topbar {
   position: sticky; top: 0; z-index: 10;
   display: flex; align-items: center; justify-content: space-between; gap: .75rem;
-  padding: .75rem 1rem; background: rgba(11, 15, 23, .92); backdrop-filter: blur(8px);
+  padding: .75rem 1rem; background: var(--topbar-bg); backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--border);
 }
 .brand { font-weight: 700; display: flex; align-items: center; gap: .5rem; }
@@ -48,7 +84,7 @@ code, .mono { font-family: var(--mono); }
   flex: 0 0 auto; background: none; border: 0; color: var(--muted); padding: .5rem .8rem;
   border-radius: 999px; font: inherit; cursor: pointer;
 }
-.tabs button.active { background: var(--panel-2); color: var(--text); }
+.tabs button.active { background: var(--tab-active-bg); color: var(--tab-active-text); font-weight: 600; }
 
 .card {
   background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
@@ -69,7 +105,7 @@ input, select, textarea {
   background: var(--bg); color: var(--text); font: inherit;
 }
 textarea { font-family: var(--mono); font-size: .85rem; min-height: 180px; }
-input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-text); outline-offset: 1px; }
 .check { display: flex; align-items: center; gap: .5rem; color: var(--text); font-size: .95rem; }
 .check input { width: auto; }
 
@@ -79,7 +115,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
   background: var(--panel-2); color: var(--text); font: inherit; font-weight: 600; cursor: pointer;
   text-decoration: none;
 }
-.btn:hover { border-color: var(--accent); }
+.btn:hover { border-color: var(--accent-text); }
 .btn:disabled { opacity: .5; cursor: wait; }
 .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn-danger { color: var(--sell); }
@@ -126,7 +162,7 @@ td.num { font-family: var(--mono); }
 /* ---------- Connexion ---------- */
 .login {
   min-height: 100vh; display: grid; place-items: center; padding: 1rem;
-  background: radial-gradient(circle at 20% 10%, #13203a 0, transparent 50%), var(--bg);
+  background: radial-gradient(circle at 20% 10%, var(--login-glow) 0, transparent 50%), var(--bg);
 }
 .login .card { width: 100%; max-width: 400px; padding: 1.5rem; }
 .divider { display: flex; align-items: center; gap: .75rem; color: var(--muted); margin: 1rem 0; font-size: .85rem; }
@@ -150,7 +186,27 @@ td.num { font-family: var(--mono); }
 .locked .icon { font-size: 2.5rem; }
 
 /* Petits écrans : barre du haut compacte */
+.topbar .brand { white-space: nowrap; }
 @media (max-width: 520px) {
   #who { display: none; }
+  .topbar { padding: .6rem .75rem; }
+  .topbar .row { gap: .35rem; flex-wrap: nowrap; }
+  .topbar .btn-sm { padding: .35rem .5rem; }
+  .topbar .label { display: none; }   /* boutons en icônes seulement */
   .topbar .brand { font-size: .95rem; }
 }
+
+/* ---------- Sélecteur de thème ---------- */
+.theme-btn { padding: .35rem .6rem; font-size: .85rem; }
+
+/* ---------- Messagerie (cloche) ---------- */
+.bell { position: relative; padding: .35rem .6rem; }
+.bell .count {
+  position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px;
+  border-radius: 999px; background: var(--sell); color: #fff; font-size: .7rem; line-height: 18px; text-align: center;
+}
+.msg { border-left: 3px solid var(--border); padding: .6rem .8rem; margin-bottom: .6rem; background: var(--panel-2); border-radius: 8px; }
+.msg.unread { border-left-color: var(--accent-text); }
+.msg .msg-title { font-weight: 600; }
+.msg .msg-body { white-space: pre-wrap; word-break: break-word; margin-top: .25rem; }
+.preview-box { white-space: pre-wrap; word-break: break-word; background: var(--panel-2); border-radius: 8px; padding: .75rem; }

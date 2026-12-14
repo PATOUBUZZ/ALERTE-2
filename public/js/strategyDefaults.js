@@ -13,6 +13,9 @@ export const DEFAULT_PARAMS = {
     adx_period: 14, adx_min: 0, min_ma_gap_atr: 0, slope_bars: 0, exit_on_cross: false,
     // Filtres horaires en UTC (listes vides = désactivé), ex. ["vendredi"], ["23:00-05:00"]
     excluded_days: [], excluded_hours: [],
+    // Filtres v3 (désactivés par défaut) : tendance de l'unité de temps supérieure
+    // et limite de signaux perdants par jour
+    htf_filter: false, htf_timeframe: "1h", htf_ma_type: "ema", htf_ma_period: 200, max_losses_per_day: 0,
   },
   divergence: {
     rsi_period: 14, pivot_left: 5, pivot_right: 3, min_bars_between: 5, max_bars_between: 60,
